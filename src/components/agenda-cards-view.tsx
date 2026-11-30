@@ -93,9 +93,26 @@ export function AgendaCardsView({
     const aptDate = new Date(apt.dateTime);
     const dateFormatted = format(aptDate, "EEEE d 'de' MMMM", { locale: es });
     const timeFormatted = format(aptDate, 'HH:mm');
-    const cabinetName = profile?.name || 'QuiroAgenda';
+    const cabinetName = profile?.name || 'PakoGarcia Quiromasajes';
 
     const message = `¡Hola ${firstName}! Te recuerdo tu cita en ${cabinetName} programada para el ${dateFormatted} a las ${timeFormatted}h. Si necesitas modificarla o tienes cualquier consulta, avísame con antelación. ¡Muchas gracias!`;
+
+    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleWhatsAppConfirmClick = (e: React.MouseEvent, apt: Appointment) => {
+    e.stopPropagation();
+    const cleanPhone = (apt.clientPhone || '').replace(/\D/g, '');
+    if (!cleanPhone) return;
+
+    const firstName = apt.clientName.trim().split(' ')[0] || apt.clientName;
+    const aptDate = new Date(apt.dateTime);
+    const dateFormatted = format(aptDate, "EEEE d 'de' MMMM", { locale: es });
+    const timeFormatted = format(aptDate, 'HH:mm');
+    const cabinetName = profile?.name || 'PakoGarcia Quiromasajes';
+
+    const message = `¡Hola ${firstName}! He recibido tu cita en ${cabinetName} para el ${dateFormatted} a las ${timeFormatted}h. Si necesitas modificarla o tienes cualquier consulta, avísame con antelación. ¡Muchas gracias!`;
 
     const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -257,15 +274,28 @@ export function AgendaCardsView({
                   </button>
                 )}
 
-                {/* Botón WhatsApp 1-clic */}
+                {/* Botón Confirmar Cita Recibida (si es reserva online o web) */}
+                {(apt.source === 'web_direct' || (apt.id && apt.id.startsWith('apt_'))) && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleWhatsAppConfirmClick(e, apt)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs"
+                    title="Enviar confirmación oficial de cita recibida por WhatsApp"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Confirmar Cita</span>
+                  </button>
+                )}
+
+                {/* Botón WhatsApp Recordatorio 1-clic */}
                 <button
                   type="button"
                   onClick={(e) => handleWhatsAppClick(e, apt)}
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-800 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition-colors shadow-2xs"
-                  title="Enviar recordatorio o mensaje por WhatsApp con un clic"
+                  title="Enviar recordatorio de cita por WhatsApp con un clic"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>WhatsApp 1-clic</span>
+                  <span>Recordatorio</span>
                 </button>
               </div>
 

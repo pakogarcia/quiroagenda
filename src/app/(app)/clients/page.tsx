@@ -5,7 +5,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { AppHeader } from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
-import { Plus, User, Phone, Gift, CalendarClock, Users, AlertCircle, MessageSquare, Tag } from 'lucide-react';
+import { Plus, User, Phone, Gift, CalendarClock, Users, AlertCircle, MessageSquare, Tag, Search, X } from 'lucide-react';
 import type { Client, Appointment } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAppData } from '@/context/app-data-context';
 import { SplashScreen } from '@/components/layout/splash-screen';
+import { Input } from '@/components/ui/input';
 
 
 export default function ClientsPage() {
@@ -84,6 +85,29 @@ export default function ClientsPage() {
 
     const [isFormOpen, setIsFormOpen] = React.useState(false);
     const [editingClient, setEditingClient] = React.useState<Client | undefined>(undefined);
+    const [searchQuery, setSearchQuery] = React.useState('');
+
+    // Ordenación alfabética por nombre y filtrado en tiempo real
+    const sortedAndFilteredClients = React.useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        const cleanQ = q.replace(/\D/g, '');
+
+        return [...clients]
+            .filter((client) => {
+                if (!q) return true;
+                const fullName = `${client.name || ''} ${client.lastName || ''}`.toLowerCase();
+                const phone = (client.phone || '').replace(/\D/g, '');
+                return (
+                    fullName.includes(q) ||
+                    (cleanQ.length >= 3 && phone.includes(cleanQ))
+                );
+            })
+            .sort((a, b) => {
+                const nameA = `${a.name || ''} ${a.lastName || ''}`.trim();
+                const nameB = `${b.name || ''} ${b.lastName || ''}`.trim();
+                return nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+            });
+    }, [clients, searchQuery]);
     
     const handleAddClient = async (data: Omit<Client, 'id'>) => {
         const newClient: Client = { ...data, id: crypto.randomUUID() };
@@ -119,19 +143,58 @@ export default function ClientsPage() {
     return (
         <div className="flex flex-col min-h-screen bg-background text-foreground font-body">
             <AppHeader />
-            <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-3xl font-bold font-headline text-primary">Clientes</h1>
-                    <Button onClick={() => { setEditingClient(undefined); setIsFormOpen(true); }}>
-                        <Plus className="h-4 w-4 md:mr-2" />
-                        <span className="hidden md:inline">Añadir Cliente</span>
-                    </Button>
+            <main className="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-bold font-headline text-primary flex items-center gap-2">
+                            <span>Clientes</span>
+                            <span className="text-sm sm:text-base font-semibold text-muted-foreground bg-muted px-2.5 py-0.5 rounded-full">
+                                {clients.length}
+                            </span>
+                        </h1>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            {searchQuery 
+                                ? `Mostrando ${sortedAndFilteredClients.length} de ${clients.length} clientes` 
+                                : 'Ordenados alfabéticamente por nombre'}
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                        <div className="relative flex-1 sm:w-64">
+                            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                            <Input
+                                type="text"
+                                placeholder="Buscar por nombre o móvil..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-9 pr-8 h-10 rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xs text-xs sm:text-sm"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full"
+                                    title="Limpiar búsqueda"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                        </div>
+
+                        <Button 
+                            onClick={() => { setEditingClient(undefined); setIsFormOpen(true); }}
+                            className="h-10 rounded-xl shadow-xs shrink-0 font-bold text-xs sm:text-sm"
+                        >
+                            <Plus className="h-4 w-4 sm:mr-1.5" />
+                            <span className="hidden sm:inline">Añadir Cliente</span>
+                        </Button>
+                    </div>
                 </div>
                 
-                {clients.length > 0 ? (
+                {sortedAndFilteredClients.length > 0 ? (
                     <motion.div layout className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                       <AnimatePresence>
-                        {clients.map(client => {
+                        {sortedAndFilteredClients.map(client => {
                             const lastAppointmentDate = lastAppointmentByClient.get(client.id);
                             const daysSinceLastAppointment = lastAppointmentDate ? differenceInDays(today, lastAppointmentDate) : null;
                             const hasPendingPayment = clientsWithPendingPayments.has(client.id);
@@ -216,6 +279,22 @@ export default function ClientsPage() {
                         })}
                         </AnimatePresence>
                     </motion.div>
+                ) : clients.length > 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-center p-8 border-2 border-dashed rounded-lg mt-8">
+                        <Search className="w-12 h-12 text-muted-foreground/50 mb-3" />
+                        <h3 className="text-lg font-semibold text-muted-foreground">No se encontraron clientes</h3>
+                        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+                            No hay ningún cliente que coincida con &ldquo;{searchQuery}&rdquo;.
+                        </p>
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => setSearchQuery('')}
+                            className="mt-4"
+                        >
+                            Limpiar búsqueda
+                        </Button>
+                    </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-center p-8 border-2 border-dashed rounded-lg mt-8">
                         <Users className="w-16 h-16 text-muted-foreground/50 mb-4" />

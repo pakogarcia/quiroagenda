@@ -10,7 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { Client, Appointment } from '@/lib/types';
 import { format, subDays, startOfToday, isWithinInterval, parseISO, differenceInDays, addDays, isFuture, set } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Gift, Send, Smartphone, CheckCircle, Bell, Cake, Clock, Users, AlertCircle, Copy, Check, UserX, CalendarOff, Megaphone, ShoppingCart } from 'lucide-react';
+import { Gift, Send, Smartphone, CheckCircle, Bell, Cake, Clock, Users, AlertCircle, Copy, Check, UserX, CalendarOff, Megaphone, ShoppingCart, Sparkles } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from './ui/checkbox';
@@ -19,7 +19,7 @@ import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 
 
-export type CampaignType = 'clientPortalLaunch' | 'reminders' | 'pendingPayments' | 'birthdays' | 'inactiveClients' | 'newClients' | 'offer' | 'voucherStatus' | 'noShow' | 'cancellation' | 'generalMessage' | 'voucherPurchase';
+export type CampaignType = 'clientPortalLaunch' | 'confirmBooking' | 'reminders' | 'pendingPayments' | 'birthdays' | 'inactiveClients' | 'newClients' | 'offer' | 'voucherStatus' | 'noShow' | 'cancellation' | 'generalMessage' | 'voucherPurchase';
 
 type GeneratedMessage = {
   clientId: string;
@@ -31,6 +31,7 @@ type GeneratedMessage = {
 
 const campaignDetails = {
     clientPortalLaunch: { title: 'Novedad: Área Clientes y WhatsApp Oficial', icon: Smartphone },
+    confirmBooking: { title: 'Confirmar Cita Recibida (Web)', icon: Sparkles },
     reminders: { title: 'Recordatorios de Citas', icon: Bell },
     voucherPurchase: { title: 'Agradecer Compra de Bono', icon: ShoppingCart },
     pendingPayments: { title: 'Notificar Pagos Pendientes', icon: AlertCircle },
@@ -90,6 +91,29 @@ export function CampaignDialog({ campaignType, onOpenChange }: { campaignType: C
     const today = startOfToday();
 
     switch (currentType) {
+        case 'confirmBooking': {
+            const nextAppointmentByClient: { [phone: string]: Appointment } = {};
+            appointments
+                .filter(apt => apt.status === 'scheduled')
+                .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())
+                .forEach(apt => {
+                    if (!nextAppointmentByClient[apt.clientPhone]) {
+                        nextAppointmentByClient[apt.clientPhone] = apt;
+                    }
+                });
+            const clientPhones = new Set(Object.keys(nextAppointmentByClient));
+            return clients
+                .filter(c => clientPhones.has(c.phone))
+                .sort((a, b) => {
+                    const aptA = nextAppointmentByClient[a.phone];
+                    const aptB = nextAppointmentByClient[b.phone];
+                    const isWebA = aptA?.source === 'web_direct' || (aptA?.id && aptA.id.startsWith('apt_'));
+                    const isWebB = aptB?.source === 'web_direct' || (aptB?.id && aptB.id.startsWith('apt_'));
+                    if (isWebA && !isWebB) return -1;
+                    if (!isWebA && isWebB) return 1;
+                    return new Date(aptA.dateTime).getTime() - new Date(aptB.dateTime).getTime();
+                });
+        }
         case 'reminders': {
             const nextAppointmentByClient: { [phone: string]: Appointment } = {};
             appointments
@@ -213,6 +237,19 @@ export function CampaignDialog({ campaignType, onOpenChange }: { campaignType: C
             if (campaignType === 'clientPortalLaunch') {
                 const clientName = client.name.split(' ')[0];
                 message = `¡Hola ${clientName}!\n\nTe escribo desde el *nuevo WhatsApp Oficial de ${profile.name}* (guarda este número en tu agenda).\n\nA partir de ahora, este será el *canal exclusivo para citas y comunicaciones profesionales*. Mi otro teléfono (el que la mayoría teníais guardado hasta ahora) lo reservo a partir de hoy como número personal.\n\nAdemás, hemos estrenado nuestra nueva *Área de Clientes* online. Desde tu móvil podrás:\n• Consultar tus próximas citas y horarios\n• Modificar o cancelar citas si te surge algún imprevisto\n• Ver tus bonos activos y sesiones restantes\n\nPara acceder, solo introduce tu móvil y tu PIN de seguridad (si es tu primera vez, lo creas en 1 minuto):\nhttps://citas.pakogarcia.es/mi-cuenta\n\n*(Nota: tu PIN es privado y seguro. Si alguna vez lo olvidas, avísame y te lo reinicio al instante).* ¡Espero que te resulte muy cómodo y útil!\n\nUn saludo,\n${profile.name}`;
+            } else if (campaignType === 'confirmBooking') {
+                const appointment = appointments
+                    .filter(apt => apt.clientPhone === client?.phone && apt.status === 'scheduled')
+                    .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())[0];
+                if (appointment) {
+                    appointmentId = appointment.id;
+                    const firstName = client.name.split(' ')[0];
+                    const aptDate = new Date(appointment.dateTime);
+                    const dateFormatted = format(aptDate, "EEEE d 'de' MMMM", { locale: es });
+                    const timeFormatted = format(aptDate, 'HH:mm');
+                    const cabinetName = profile.name || 'PakoGarcia Quiromasajes';
+                    message = `¡Hola ${firstName}! He recibido tu cita en ${cabinetName} para el ${dateFormatted} a las ${timeFormatted}h. Si necesitas modificarla o tienes cualquier consulta, avísame con antelación. ¡Muchas gracias!`;
+                }
             } else if (campaignType === 'reminders') {
                 const appointment = appointments
                     .filter(apt => apt.clientPhone === client?.phone && apt.status === 'scheduled' && isFuture(apt.dateTime))

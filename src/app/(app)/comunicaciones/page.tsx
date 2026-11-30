@@ -15,6 +15,13 @@ const campaignOptions = [
     highlight: true,
   },
   {
+    type: 'confirmBooking',
+    title: 'Confirmar Cita Recibida (Web)',
+    description: 'Envía el mensaje de confirmación de recepción a quienes acaban de reservar online.',
+    icon: Sparkles,
+    highlight: true,
+  },
+  {
     type: 'reminders',
     title: 'Recordatorios de Citas',
     description: 'Envía recordatorios de citas futuras a tus clientes con enlace a su área privada.',

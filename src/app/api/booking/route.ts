@@ -166,8 +166,12 @@ export async function POST(request: Request) {
     const notif = profile?.notifications;
     if (notif?.telegramBotToken && notif?.telegramChatId) {
       try {
-        const dateFormatted = format(selectedDate, "EEEE, d 'de' MMMM", { locale: es });
+        const dateFormatted = format(selectedDate, "EEEE d 'de' MMMM", { locale: es });
         const cleanClientPhone = (clientPhone || '').replace(/\D/g, '');
+        const firstName = clientName.trim().split(' ')[0] || clientName.trim();
+        const cabinetName = profile?.name || 'PakoGarcia Quiromasajes';
+        const waConfirmMessage = `¡Hola ${firstName}! He recibido tu cita en ${cabinetName} para el ${dateFormatted} a las ${timeSlot}h. Si necesitas modificarla o tienes cualquier consulta, avísame con antelación. ¡Muchas gracias!`;
+
         const telegramText = 
           `🔔 <b>¡NUEVA CITA RESERVADA EN LA WEB!</b>\n\n` +
           `👤 <b>Cliente:</b> ${clientName.trim()}\n` +
@@ -178,7 +182,7 @@ export async function POST(request: Request) {
           `⏰ <b>Hora:</b> ${timeSlot} h\n` +
           `💰 <b>Importe:</b> ${price ? price + '€' : 'Consultar'}\n` +
           (notes ? `📝 <b>Nota:</b> <i>${notes.trim()}</i>\n` : '') +
-          `\n💬 <a href="https://wa.me/${cleanClientPhone}?text=Hola%20${encodeURIComponent(clientName.trim())},%20he%20recibido%20tu%20reserva%20para%20el%20${encodeURIComponent(dateFormatted)}%20a%20las%20${timeSlot}h">Contactar cliente por WhatsApp</a>\n` +
+          `\n💬 <a href="https://wa.me/${cleanClientPhone}?text=${encodeURIComponent(waConfirmMessage)}">Confirmar cita por WhatsApp</a>\n` +
           `📅 <a href="https://citas.pakogarcia.es/admin">Abrir QuiroAgenda</a>`;
 
         await fetch(`https://api.telegram.org/bot${notif.telegramBotToken.trim()}/sendMessage`, {

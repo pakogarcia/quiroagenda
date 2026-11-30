@@ -26,6 +26,7 @@ import {
   Bell,
   Clock,
   Sparkles,
+  MessageSquare,
 } from 'lucide-react';
 import type { Appointment, TimeSlot } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -788,6 +789,30 @@ export default function AgendaView() {
                 {telegramBookingText}
               </p>
             </div>
+
+            {latestOnlineBooking?.clientPhone && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const cleanPhone = (latestOnlineBooking.clientPhone || '').replace(/\D/g, '');
+                  if (!cleanPhone) return;
+                  const firstName = (latestOnlineBooking.clientName || 'Cliente').trim().split(' ')[0];
+                  const aptDate = new Date(latestOnlineBooking.dateTime);
+                  const dateFormatted = format(aptDate, "EEEE d 'de' MMMM", { locale: es });
+                  const timeFormatted = format(aptDate, 'HH:mm');
+                  const cabinetName = profile?.name || 'PakoGarcia Quiromasajes';
+                  const message = `¡Hola ${firstName}! He recibido tu cita en ${cabinetName} para el ${dateFormatted} a las ${timeFormatted}h. Si necesitas modificarla o tienes cualquier consulta, avísame con antelación. ¡Muchas gracias!`;
+                  window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shrink-0 transition-all shadow-sm z-10"
+                title={`Enviar WhatsApp a ${latestOnlineBooking.clientName} confirmando la recepción de su cita`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Confirmar WhatsApp</span>
+                <span className="sm:hidden">Confirmar</span>
+              </button>
+            )}
           </div>
 
           {/* 6. Pie explicativo suave como en el Mockup */}
