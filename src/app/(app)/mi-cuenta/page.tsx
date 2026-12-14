@@ -34,6 +34,7 @@ import {
   CalendarClock
 } from 'lucide-react';
 import type { Client, Appointment, BusinessProfile } from '@/lib/types';
+import { HolidayGreetingPopup } from '@/components/holiday-greeting-popup';
 
 const CLIENT_SESSION_KEY = 'quiroagenda_client_portal_session';
 
@@ -583,6 +584,7 @@ export default function ClientPortalPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#f8faf9] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-body">
+      <HolidayGreetingPopup />
       
       {/* CONTENEDOR PRINCIPAL */}
       <main className="flex-1 max-w-xl mx-auto px-3 sm:px-5 py-4 sm:py-6 w-full space-y-4">

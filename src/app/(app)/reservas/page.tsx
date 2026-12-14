@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { DirectBookingModal, ServiceModalInfo, ServiceTier } from '@/components/direct-booking-modal';
+import { HolidayGreetingPopup } from '@/components/holiday-greeting-popup';
 import { 
   CalendarDays, 
   Clock, 
@@ -301,6 +302,7 @@ export default function OnlineBookingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#fdfbf7] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-body">
+      <HolidayGreetingPopup />
 
       {/* HERO SECTION CON COLORES CÁLIDOS Y ELEGANTE LOGOTIPO */}
       <section className="relative overflow-hidden bg-gradient-to-b from-amber-500/10 via-rose-500/5 to-[#fdfbf7] dark:to-slate-950 py-12 md:py-16 border-b border-amber-500/10">
