@@ -307,18 +307,18 @@ export function AppointmentForm({ onSubmit, appointment, selectedDate }: Appoint
             />
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField
             control={form.control}
             name="date"
             render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem className="flex flex-col min-w-0">
                 <FormLabel>Fecha</FormLabel>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                     <FormControl>
                         <Input 
                             type="date"
-                            className="flex-1 font-semibold text-sm bg-background border-input shadow-sm"
+                            className="flex-1 min-w-0 font-semibold text-sm bg-background border-input shadow-sm"
                             value={field.value ? format(new Date(field.value), 'yyyy-MM-dd') : ''}
                             onChange={(e) => {
                                 if (e.target.value) {
@@ -365,11 +365,11 @@ export function AppointmentForm({ onSubmit, appointment, selectedDate }: Appoint
               control={form.control}
               name="time"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col min-w-0">
                   <FormLabel>Hora</FormLabel>
                    <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Selecciona una hora" />
                             </SelectTrigger>
                         </FormControl>
